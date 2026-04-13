@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Okuma & FishLab Product Catalog</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeece8;
+    --text: #1a1a18; --text2: #6b6b67; --text3: #9a9a96;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --radius: 8px; --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+      --text: #f0ede8; --text2: #9a9a96; --text3: #6b6b67;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); padding: 24px; font-size: 14px; }
+  h1 { font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .metric { background: var(--bg2); border-radius: var(--radius); padding: 12px 14px; }
+  .metric-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .metric-val { font-size: 22px; font-weight: 500; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .filters input[type=text] { flex: 1; min-width: 160px; height: 34px; padding: 0 10px; font-size: 13px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); outline: none; }
+  .filters input[type=text]:focus { border-color: #378ADD; box-shadow: 0 0 0 2px rgba(55,138,221,.15); }
+  .filters select { height: 34px; padding: 0 8px; font-size: 13px; border: 0.5px solid var(--border2); border-radius: var(--radius); background: var(--bg); color: var(--text); cursor: pointer; outline: none; }
+  .filters select:focus { border-color: #378ADD; }
+  .clear-btn { font-size: 12px; padding: 0 12px; height: 34px; cursor: pointer; border: 0.5px solid var(--border2); border-radius: var(--radius); background: transparent; color: var(--text2); transition: background .15s; }
+  .clear-btn:hover { background: var(--bg2); }
+  .results-count { font-size: 12px; color: var(--text3); margin-bottom: 8px; }
+  .tbl-wrap { overflow-x: auto; border: 0.5px solid var(--border); border-radius: var(--radius-lg); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--bg2); padding: 10px 12px; text-align: left; font-weight: 500; font-size: 11px; color: var(--text2); cursor: pointer; white-space: nowrap; user-select: none; position: sticky; top: 0; text-transform: uppercase; letter-spacing: .04em; }
+  th:hover { color: var(--text); }
+  th .sa { margin-left: 4px; opacity: .35; }
+  th.active .sa { opacity: 1; }
+  td { padding: 9px 12px; border-top: 0.5px solid var(--border); vertical-align: top; line-height: 1.5; }
+  tr:hover td { background: var(--bg2); }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 20px; margin: 2px 2px 0 0; white-space: nowrap; }
+  .b-rods    { background: #E6F1FB; color: #0C447C; }
+  .b-reels   { background: #E1F5EE; color: #085041; }
+  .b-combos  { background: #FAEEDA; color: #633806; }
+  .b-lures   { background: #FAECE7; color: #712B13; }
+  .b-okuma   { background: #EEEDFE; color: #3C3489; }
+  .b-fishlab { background: #EAF3DE; color: #27500A; }
+  .b-spec    { background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+  .b-tech    { background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+  @media (prefers-color-scheme: dark) {
+    .b-rods    { background: #042C53; color: #85B7EB; }
+    .b-reels   { background: #04342C; color: #5DCAA5; }
+    .b-combos  { background: #412402; color: #EF9F27; }
+    .b-lures   { background: #4A1B0C; color: #F0997B; }
+    .b-okuma   { background: #26215C; color: #AFA9EC; }
+    .b-fishlab { background: #173404; color: #97C459; }
+  }
+  .no-results { padding: 48px; text-align: center; color: var(--text3); font-size: 14px; }
+  .pname { font-weight: 500; }
+</style>
+</head>
+<body>
+
+<h1>Okuma & FishLab — Product Catalog</h1>
+<p class="subtitle">215 products across Rods, Reels, Combos and Lures — filter by species, technique, brand or category</p>
+
+<div class="metrics" id="metrics"></div>
+
+<div class="filters">
+  <input type="text" id="search" placeholder="Search products, species, techniques…" oninput="render()">
+  <select id="fCat" onchange="render()">
+    <option value="">All categories</option>
+    <option>Rods</option><option>Reels</option><option>Combos</option><option>Lures</option>
+  </select>
+  <select id="fBrand" onchange="render()">
+    <option value="">All brands</option>
+    <option>Okuma</option><option>FishLab</option>
+  </select>
+  <select id="fSpec" onchange="render()"><option value="">All species</option></select>
+  <select id="fTech" onchange="render()"><option value="">All techniques</option></select>
+  <button class="clear-btn" onclick="clearFilters()">Clear filters</button>
+</div>
+
+<div class="results-count" id="rcount"></div>
+
+<div class="tbl-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th onclick="sort('name')" id="h-name">Product <span class="sa">↕</span></th>
+        <th onclick="sort('category')" id="h-category">Category <span class="sa">↕</span></th>
+        <th onclick="sort('brand')" id="h-brand">Brand <span class="sa">↕</span></th>
+        <th>Species</th>
+        <th>Techniques</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="no-results" id="no-results" style="display:none">No products match your filters.</div>
+</div>
+
+<script>
+const data=[
+  {name:"X-Series Bass Rods",category:"Rods",brand:"Okuma",species:["Bass"],techniques:["Spinning","Baitcasting"]},
+  {name:"Tournament Concept Bass Rods (A-Series)",category:"Rods",brand:"Okuma",species:["Bass"],techniques:["Spinning","Baitcasting"]},
+  {name:"Tournament Concept Bass Rods (B-Series)",category:"Rods",brand:"Okuma",species:["Bass"],techniques:["Baitcasting"]},
+  {name:"Cerros Bass Rods",category:"Rods",brand:"Okuma",species:["Bass"],techniques:["Spinning","Baitcasting"]},
+  {name:"Serrano Bass Rods",category:"Rods",brand:"Okuma",species:["Bass"],techniques:["Spinning","Baitcasting"]},
+  {name:"Psycho Stick Bass Rods",category:"Rods",brand:"Okuma",species:["Bass"],techniques:["Spinning","Baitcasting"]},
+  {name:"Guide Select Cranking Rods",category:"Rods",brand:"Okuma",species:["Bass"],techniques:["Baitcasting","Crankbait"]},
+  {name:"Guide Select 'B' Swimbait Rods",category:"Rods",brand:"Okuma",species:["Bass","Striped Bass"],techniques:["Baitcasting","Swimbaiting"]},
+  {name:"Dead Eye Custom Series Rods",category:"Rods",brand:"Okuma",species:["Walleye"],techniques:["Spinning","Jigging"]},
+  {name:"Dead Eye Pro 'A' Series Rods",category:"Rods",brand:"Okuma",species:["Walleye"],techniques:["Spinning","Baitcasting","Jigging","Trolling"]},
+  {name:"Dead Eye Classic 'A' Series Rods",category:"Rods",brand:"Okuma",species:["Walleye"],techniques:["Spinning","Baitcasting","Jigging"]},
+  {name:"Cat Slayer Catfish Rods",category:"Rods",brand:"Okuma",species:["Catfish"],techniques:["Baitcasting","Spinning"]},
+  {name:"Cat Slayer Custom Catfish Rods",category:"Rods",brand:"Okuma",species:["Catfish"],techniques:["Baitcasting","Spinning"]},
+  {name:"Battle Cat",category:"Rods",brand:"Okuma",species:["Catfish"],techniques:["Baitcasting","Spinning"]},
+  {name:"TEC Series Crappie Rods",category:"Rods",brand:"Okuma",species:["Crappie","Panfish"],techniques:["Spinning"]},
+  {name:"TEC Custom Series Crappie Rods",category:"Rods",brand:"Okuma",species:["Crappie","Panfish"],techniques:["Spinning"]},
+  {name:"Psycho Stick Musky Rods",category:"Rods",brand:"Okuma",species:["Musky","Pike"],techniques:["Baitcasting","Trolling"]},
+  {name:"EVx B-Series Musky Rods",category:"Rods",brand:"Okuma",species:["Musky","Pike"],techniques:["Baitcasting","Trolling"]},
+  {name:"SST 'a' Carbon Grip Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead","Trout"],techniques:["Spinning","Baitcasting"]},
+  {name:"SST 'a' Cork Grip Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead","Trout"],techniques:["Spinning","Baitcasting"]},
+  {name:"SST 'a' Special Edition Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead","Trout"],techniques:["Spinning","Baitcasting"]},
+  {name:"SST 'a' Travel Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead","Trout"],techniques:["Spinning","Baitcasting"]},
+  {name:"SST 'a' Kokanee, Trout & Halibut Rods",category:"Rods",brand:"Okuma",species:["Kokanee","Trout","Halibut"],techniques:["Spinning","Baitcasting","Trolling"]},
+  {name:"SST 'a' Float Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead","Trout"],techniques:["Float Fishing"]},
+  {name:"X-Series Salmon & Steelhead Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead"],techniques:["Spinning","Baitcasting"]},
+  {name:"X-Troll Salmon Trolling Rods",category:"Rods",brand:"Okuma",species:["Salmon"],techniques:["Trolling"]},
+  {name:"Celilo 'b' Salmon, Steelhead and Halibut Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead","Halibut"],techniques:["Spinning","Baitcasting"]},
+  {name:"Celilo 'b' Crappie/Panfish/Trout Rods",category:"Rods",brand:"Okuma",species:["Crappie","Panfish","Trout"],techniques:["Spinning"]},
+  {name:"Celilo Specialty 'b' Rods",category:"Rods",brand:"Okuma",species:["Trout","Panfish","Kokanee"],techniques:["Spinning"]},
+  {name:"Connoisseur 'a' Rods",category:"Rods",brand:"Okuma",species:["Steelhead","Salmon"],techniques:["Spinning","Baitcasting","Drift Fishing"]},
+  {name:"Connoisseur 'B' Series Steelhead Rods",category:"Rods",brand:"Okuma",species:["Steelhead","Salmon"],techniques:["Spinning","Baitcasting","Drift Fishing"]},
+  {name:"Kokanee Black Rods",category:"Rods",brand:"Okuma",species:["Kokanee","Trout"],techniques:["Spinning","Baitcasting","Trolling"]},
+  {name:"Coldwater Custom Trolling Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead","Walleye","Trout"],techniques:["Trolling"]},
+  {name:"Monterey Salmon, Halibut & Sturgeon Rods",category:"Rods",brand:"Okuma",species:["Salmon","Halibut","Sturgeon"],techniques:["Live Bait","Bottom Fishing"]},
+  {name:"Aventa Float Rods",category:"Rods",brand:"Okuma",species:["Steelhead","Salmon","Trout"],techniques:["Float Fishing"]},
+  {name:"Diamond Elite Rods",category:"Rods",brand:"Okuma",species:["Bass","Walleye","Trout","Panfish","Catfish"],techniques:["Spinning","Baitcasting"]},
+  {name:"Pulse Wave All Purpose Rods",category:"Rods",brand:"Okuma",species:["Multi-species"],techniques:["Spinning"]},
+  {name:"Blue Diamond 'A' Rods",category:"Rods",brand:"Okuma",species:["Bass","Walleye","Trout","Steelhead","Catfish"],techniques:["Spinning","Baitcasting"]},
+  {name:"Classic Pro GLT Rods",category:"Rods",brand:"Okuma",species:["Salmon","Steelhead","Bass","Walleye","Trout"],techniques:["Spinning","Baitcasting","Trolling"]},
+  {name:"Reflexions 'b' Series",category:"Rods",brand:"Okuma",species:["Bass","Walleye","Trout"],techniques:["Spinning","Baitcasting"]},
+  {name:"GLS Custom Rods",category:"Rods",brand:"Okuma",species:["Steelhead","Salmon"],techniques:["Spinning","Baitcasting"]},
+  {name:"Snakehead Junky Rods",category:"Rods",brand:"Okuma",species:["Snakehead"],techniques:["Spinning","Baitcasting","Topwater"]},
+  {name:"Avenger Carp Rod",category:"Rods",brand:"Okuma",species:["Carp"],techniques:["Spinning"]},
+  {name:"Guide Select Pro",category:"Rods",brand:"Okuma",species:["Steelhead","Salmon"],techniques:["Spinning","Baitcasting"]},
+  {name:"Guide Select Classic",category:"Rods",brand:"Okuma",species:["Steelhead","Salmon"],techniques:["Spinning","Baitcasting"]},
+  {name:"Voyager Signature Freshwater Rods",category:"Rods",brand:"Okuma",species:["Multi-species"],techniques:["Spinning","Baitcasting"]},
+  {name:"Tundra Pro Spinning Rods",category:"Rods",brand:"Okuma",species:["Multi-species"],techniques:["Spinning","Surf Casting"]},
+  {name:"PCH Custom Inshore Rods",category:"Rods",brand:"Okuma",species:["Redfish","Snook","Speckled Trout","Tarpon","Striped Bass"],techniques:["Spinning","Baitcasting"]},
+  {name:"DTR Custom Inshore Rods",category:"Rods",brand:"Okuma",species:["Redfish","Snook","Speckled Trout","Striped Bass"],techniques:["Spinning","Baitcasting"]},
+  {name:"SRT Inshore Elite Rods",category:"Rods",brand:"Okuma",species:["Redfish","Snook","Speckled Trout"],techniques:["Spinning","Baitcasting"]},
+  {name:"SRT Inshore Premier Rods",category:"Rods",brand:"Okuma",species:["Redfish","Snook","Speckled Trout"],techniques:["Spinning","Baitcasting"]},
+  {name:"Sarasota Rods",category:"Rods",brand:"Okuma",species:["Snook","Redfish","Speckled Trout","Tarpon"],techniques:["Spinning","Baitcasting"]},
+  {name:"Epixor Rods",category:"Rods",brand:"Okuma",species:["Redfish","Snook","Striped Bass"],techniques:["Spinning"]},
+  {name:"Pulse Wave Inshore Rods",category:"Rods",brand:"Okuma",species:["Redfish","Snook","Speckled Trout"],techniques:["Spinning"]},
+  {name:"ECS Customs Rods",category:"Rods",brand:"Okuma",species:["Striped Bass","Yellowtail","Halibut","Lingcod"],techniques:["Spinning"]},
+  {name:"Bay Area Custom Rods",category:"Rods",brand:"Okuma",species:["Striped Bass","Halibut","Lingcod"],techniques:["Baitcasting"]},
+  {name:"Silver Slayer A Series Tarpon Rods",category:"Rods",brand:"Okuma",species:["Tarpon"],techniques:["Spinning"]},
+  {name:"PCH Custom Series Rods",category:"Rods",brand:"Okuma",species:["Yellowtail","Tuna","White Seabass"],techniques:["Spinning","Baitcasting"]},
+  {name:"PCH Custom Trolling Rods",category:"Rods",brand:"Okuma",species:["Tuna","Marlin/Billfish","Wahoo"],techniques:["Trolling"]},
+  {name:"Makaira Abalone Series Offshore Trolling Rods",category:"Rods",brand:"Okuma",species:["Marlin/Billfish","Tuna","Wahoo"],techniques:["Trolling"]},
+  {name:"Catalina Boat Rods",category:"Rods",brand:"Okuma",species:["Yellowtail","Halibut","White Seabass"],techniques:["Baitcasting","Live Bait"]},
+  {name:"Cavalla Boat Rods",category:"Rods",brand:"Okuma",species:["Tuna","Yellowtail","Grouper"],techniques:["Baitcasting"]},
+  {name:"DTR Custom Offshore Rods",category:"Rods",brand:"Okuma",species:["Tuna","Yellowtail","Grouper"],techniques:["Spinning","Baitcasting"]},
+  {name:"Voyager Signature Boat Rods",category:"Rods",brand:"Okuma",species:["Multi-species"],techniques:["Baitcasting","Spinning"]},
+  {name:"Hawaiian Custom Rods",category:"Rods",brand:"Okuma",species:["Tuna","GT","Mahi-mahi"],techniques:["Jigging","Topwater","Trolling"]},
+  {name:"Hawaiian Custom Jigging, Popping and Trolling Rods",category:"Rods",brand:"Okuma",species:["Tuna","GT","Mahi-mahi"],techniques:["Jigging","Topwater","Trolling"]},
+  {name:"Cortez-A Sabiki Rods",category:"Rods",brand:"Okuma",species:["Baitfish","Multi-species"],techniques:["Sabiki/Bait Fishing"]},
+  {name:"SCT Albacore Rods",category:"Rods",brand:"Okuma",species:["Tuna"],techniques:["Spinning","Baitcasting"]},
+  {name:"Tesoro Jigging Rods",category:"Rods",brand:"Okuma",species:["Yellowtail","Tuna","Amberjack","Grouper"],techniques:["Jigging"]},
+  {name:"Cedros 'A' Jigging Rods",category:"Rods",brand:"Okuma",species:["Yellowtail","Tuna","Amberjack"],techniques:["Jigging"]},
+  {name:"Rockaway Surf HD Rods",category:"Rods",brand:"Okuma",species:["Striped Bass","Bluefish","Red Drum"],techniques:["Surf Casting"]},
+  {name:"Rockaway Surf Rods",category:"Rods",brand:"Okuma",species:["Striped Bass","Bluefish","Surf Species"],techniques:["Surf Casting"]},
+  {name:"Rockaway Surf SP Rods",category:"Rods",brand:"Okuma",species:["Surf Species"],techniques:["Surf Casting"]},
+  {name:"Rockaway Travel Surf Rods",category:"Rods",brand:"Okuma",species:["Striped Bass","Bluefish","Red Drum"],techniques:["Surf Casting"]},
+  {name:"Cedros Surf CSX Rod",category:"Rods",brand:"Okuma",species:["Striped Bass","Bluefish","Sharks"],techniques:["Surf Casting"]},
+  {name:"Solaris Surf SSX Rods",category:"Rods",brand:"Okuma",species:["Striped Bass","Bluefish","Surf Species"],techniques:["Surf Casting"]},
+  {name:"HCS Custom Surf Rods",category:"Rods",brand:"Okuma",species:["Striped Bass","Sharks"],techniques:["Surf Casting"]},
+  {name:"Hawaiian Custom Surf Travel Rods",category:"Rods",brand:"Okuma",species:["GT","Surf Species"],techniques:["Surf Casting"]},
+  {name:"Nesika Surf Rods",category:"Rods",brand:"Okuma",species:["Surf Species","Redfish","Striped Bass"],techniques:["Surf Casting"]},
+  {name:"Longitude",category:"Rods",brand:"Okuma",species:["Multi-species"],techniques:["Surf Casting"]},
+  {name:"Tundra Surf Rods",category:"Rods",brand:"Okuma",species:["Multi-species"],techniques:["Surf Casting"]},
+  {name:"Voyager Signature Surf Rods",category:"Rods",brand:"Okuma",species:["Striped Bass","Bluefish"],techniques:["Surf Casting"]},
+  {name:"Crab Snare Special",category:"Rods",brand:"Okuma",species:["Crab","Surf Species"],techniques:["Surf Casting"]},
+  {name:"SLV Fly Rods",category:"Rods",brand:"Okuma",species:["Trout","Panfish","Bass","Steelhead"],techniques:["Fly Fishing"]},
+  {name:"Crisium Fly Rods",category:"Rods",brand:"Okuma",species:["Trout","Panfish","Bass","Steelhead"],techniques:["Fly Fishing"]},
+  {name:"Makaira SEa LBS",category:"Reels",brand:"Okuma",species:["Tuna","Marlin/Billfish","Sharks","GT"],techniques:["Trolling","Live Bait"]},
+  {name:"Makaira SEa Mahi Edition",category:"Reels",brand:"Okuma",species:["Mahi-mahi","Tuna","Wahoo","Marlin/Billfish"],techniques:["Trolling"]},
+  {name:"Makaira SEa Black",category:"Reels",brand:"Okuma",species:["Tuna","Marlin/Billfish","Sharks"],techniques:["Trolling"]},
+  {name:"Makaira SEa Silver",category:"Reels",brand:"Okuma",species:["Tuna","Marlin/Billfish","Sharks"],techniques:["Trolling"]},
+  {name:"Makaira SEa",category:"Reels",brand:"Okuma",species:["Tuna","Marlin/Billfish","Sharks"],techniques:["Trolling"]},
+  {name:"Makaira Lever Drag Reels",category:"Reels",brand:"Okuma",species:["Tuna","Marlin/Billfish","Sharks"],techniques:["Trolling"]},
+  {name:"Tesoro Lever Drag Jigging Reels",category:"Reels",brand:"Okuma",species:["Tuna","Yellowtail","Amberjack","Grouper"],techniques:["Jigging","Deep Dropping"]},
+  {name:"Alijos Lever Drag Reels",category:"Reels",brand:"Okuma",species:["Tuna","Yellowtail","Wahoo","Marlin/Billfish"],techniques:["Trolling","Jigging"]},
+  {name:"Cavalla 2-Speed LE Midnight Blue",category:"Reels",brand:"Okuma",species:["Tuna","Mahi-mahi","Wahoo","Striped Bass"],techniques:["Trolling","Bottom Fishing"]},
+  {name:"Cavalla 2-Speed Lever Drag Reels",category:"Reels",brand:"Okuma",species:["Tuna","Mahi-mahi","Wahoo","Striped Bass"],techniques:["Trolling","Bottom Fishing"]},
+  {name:"Makaira Spinning",category:"Reels",brand:"Okuma",species:["Tuna","Marlin/Billfish","GT","Yellowtail"],techniques:["Spinning","Jigging","Topwater"]},
+  {name:"Tesoro Spinning Reel",category:"Reels",brand:"Okuma",species:["Tuna","Yellowtail","Snook","Tarpon","Striped Bass"],techniques:["Spinning","Jigging"]},
+  {name:"Salina Spinning Reel",category:"Reels",brand:"Okuma",species:["Tuna","Yellowtail","Striped Bass","Snook","Redfish"],techniques:["Spinning"]},
+  {name:"Cedros Spinning Reel",category:"Reels",brand:"Okuma",species:["Yellowtail","Tuna","Striped Bass"],techniques:["Spinning","Jigging"]},
+  {name:"Azores Blue Saltwater Spinning Reels",category:"Reels",brand:"Okuma",species:["Tuna","Wahoo","Yellowtail","Mahi-mahi","Striped Bass"],techniques:["Spinning","Jigging","Live Bait"]},
+  {name:"Flite Surf Spinning Reel",category:"Reels",brand:"Okuma",species:["Striped Bass","Bluefish","Redfish","Red Drum"],techniques:["Surf Casting"]},
+  {name:"Surf-8K Spinning Reel",category:"Reels",brand:"Okuma",species:["Striped Bass","Bluefish","Redfish","Sharks"],techniques:["Surf Casting"]},
+  {name:"Rockaway Surf Spinning & Baitfeeder Reels",category:"Reels",brand:"Okuma",species:["Striped Bass","Bluefish","Redfish","Catfish"],techniques:["Surf Casting","Live Bait"]},
+  {name:"Rockaway SI Surf Inshore Reels",category:"Reels",brand:"Okuma",species:["Striped Bass","Redfish","Snook","Speckled Trout","Flounder"],techniques:["Surf Casting","Spinning"]},
+  {name:"X-Series Spinning Reels",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Redfish","Snook"],techniques:["Spinning","Finesse"]},
+  {name:"ITX-CB Carbon Body Reels",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout"],techniques:["Spinning","Finesse"]},
+  {name:"Inspira ISX Spinning Reels",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Redfish","Snook"],techniques:["Spinning","Finesse"]},
+  {name:"Ceymar HD Spinning Reel",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Panfish"],techniques:["Spinning"]},
+  {name:"Safyre Spinning Reels",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Redfish","Snook","Panfish"],techniques:["Spinning"]},
+  {name:"Ceymar A Spinning Reels",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Panfish","Crappie"],techniques:["Spinning"]},
+  {name:"Ceymar ODT Limited Edition Spinning",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Catfish","Panfish"],techniques:["Spinning"]},
+  {name:"Avenger 'B' Spinning Reel",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Panfish","Crappie"],techniques:["Spinning"]},
+  {name:"Avenger LE Special Edition Pink",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Panfish"],techniques:["Spinning"]},
+  {name:"Avenger Spinning Reel",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Panfish","Crappie"],techniques:["Spinning"]},
+  {name:"Rox Spinning Reels",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Panfish","Crappie"],techniques:["Spinning"]},
+  {name:"Epixor XT",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Trout","Panfish"],techniques:["Spinning"]},
+  {name:"Acuador Spinning Reels",category:"Reels",brand:"Okuma",species:["Bass","Trout","Panfish","Crappie"],techniques:["Spinning"]},
+  {name:"Aria 'a' Spinning Reels",category:"Reels",brand:"Okuma",species:["Panfish","Trout","Crappie"],techniques:["Spinning"]},
+  {name:"Coronado CDX Baitfeeder",category:"Reels",brand:"Okuma",species:["Catfish","Striped Bass","Carp","Musky"],techniques:["Live Bait","Bottom Fishing"]},
+  {name:"Ceymar Baitfeeder 'A' Spinning Reels",category:"Reels",brand:"Okuma",species:["Catfish","Carp","Striped Bass"],techniques:["Live Bait","Bottom Fishing"]},
+  {name:"Cat Slayer Custom Spinning and Baitfeeder Reels",category:"Reels",brand:"Okuma",species:["Catfish"],techniques:["Live Bait","Bottom Fishing"]},
+  {name:"Avenger ABF Reels",category:"Reels",brand:"Okuma",species:["Catfish","Carp","Striped Bass"],techniques:["Live Bait","Bottom Fishing"]},
+  {name:"X-Series Low Profile Baitcast Reel",category:"Reels",brand:"Okuma",species:["Bass","Pike","Musky"],techniques:["Baitcasting"]},
+  {name:"Komodo SS",category:"Reels",brand:"Okuma",species:["Bass","Musky","Pike"],techniques:["Baitcasting","Swimbaiting"]},
+  {name:"Citrix 350 Baitcast Reels",category:"Reels",brand:"Okuma",species:["Bass","Musky","Pike","Catfish"],techniques:["Baitcasting","Swimbaiting"]},
+  {name:"Hakai Low Profile Baitcast Reels",category:"Reels",brand:"Okuma",species:["Bass"],techniques:["Baitcasting","Finesse"]},
+  {name:"Serrano Baitcast Reels",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Pike"],techniques:["Baitcasting"]},
+  {name:"Epixor 'A' Low Profile Baitcast",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Pike"],techniques:["Baitcasting"]},
+  {name:"Ceymar ODT Baitcast Limited Edition",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Pike"],techniques:["Baitcasting"]},
+  {name:"Halogen Baitcast Reels",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Pike"],techniques:["Baitcasting"]},
+  {name:"Ceymar Low Profile",category:"Reels",brand:"Okuma",species:["Bass","Walleye","Panfish"],techniques:["Baitcasting"]},
+  {name:"Cold Water SS Low Profile Line Counter",category:"Reels",brand:"Okuma",species:["Walleye","Salmon","Steelhead","Lake Trout"],techniques:["Trolling"]},
+  {name:"Cold Water Low Profile 'A' Line Counter",category:"Reels",brand:"Okuma",species:["Walleye","Salmon","Steelhead","Lake Trout"],techniques:["Trolling"]},
+  {name:"Cold Water 'A' Line Counters",category:"Reels",brand:"Okuma",species:["Walleye","Salmon","Steelhead","Lake Trout"],techniques:["Trolling"]},
+  {name:"Convector Lowprofile Line Counter Reels",category:"Reels",brand:"Okuma",species:["Walleye","Salmon","Steelhead","Lake Trout"],techniques:["Trolling"]},
+  {name:"Convector 'B' Line Counter Reels",category:"Reels",brand:"Okuma",species:["Walleye","Salmon","Steelhead","Lake Trout","Kokanee"],techniques:["Trolling"]},
+  {name:"Magda Pro DXT Linecounter",category:"Reels",brand:"Okuma",species:["Walleye","Salmon","Trout","Kokanee"],techniques:["Trolling"]},
+  {name:"Cold Water 'A' Wire Line",category:"Reels",brand:"Okuma",species:["Walleye","Lake Trout","Salmon","Striped Bass"],techniques:["Trolling"]},
+  {name:"Cortez Black",category:"Reels",brand:"Okuma",species:["Striped Bass","Bluefish","Yellowtail","Grouper"],techniques:["Trolling","Bottom Fishing"]},
+  {name:"Convector 'B' Levelwind Reels",category:"Reels",brand:"Okuma",species:["Salmon","Steelhead","Walleye","Lake Trout","Striped Bass"],techniques:["Trolling","Live Bait"]},
+  {name:"Classic CLX and Classic Pro XP",category:"Reels",brand:"Okuma",species:["Salmon","Steelhead","Walleye","Lake Trout","Catfish"],techniques:["Trolling","Bottom Fishing"]},
+  {name:"Helios SX Fly Reel",category:"Reels",brand:"Okuma",species:["Trout","Salmon","Steelhead","Bass","Bonefish"],techniques:["Fly Fishing"]},
+  {name:"Integrity Fly Reels",category:"Reels",brand:"Okuma",species:["Trout","Salmon","Steelhead","Bass","Panfish"],techniques:["Fly Fishing"]},
+  {name:"Sierra-X Fly Reels",category:"Reels",brand:"Okuma",species:["Trout","Panfish","Bass"],techniques:["Fly Fishing"]},
+  {name:"SLV 'b' Fly Reels",category:"Reels",brand:"Okuma",species:["Trout","Panfish","Bass"],techniques:["Fly Fishing"]},
+  {name:"Aventa GLS Float Reels",category:"Reels",brand:"Okuma",species:["Salmon","Steelhead","Trout"],techniques:["Float Fishing"]},
+  {name:"Aventa Float Reel",category:"Reels",brand:"Okuma",species:["Salmon","Steelhead","Trout"],techniques:["Float Fishing"]},
+  {name:"Raw-II Float Reel",category:"Reels",brand:"Okuma",species:["Salmon","Steelhead","Trout"],techniques:["Float Fishing"]},
+  {name:"Outrax Spinning Combos",category:"Combos",brand:"Okuma",species:["Bass","Trout","Panfish"],techniques:["Spinning"]},
+  {name:"X-otic Spinning Combos",category:"Combos",brand:"Okuma",species:["Bass","Trout","Panfish"],techniques:["Spinning"]},
+  {name:"Cascade II Combos",category:"Combos",brand:"Okuma",species:["Trout","Panfish","Crappie"],techniques:["Spinning"]},
+  {name:"Fin Chaser 'X' Series Combos 2025",category:"Combos",brand:"Okuma",species:["Bass","Panfish","Trout"],techniques:["Spinning"]},
+  {name:"Fin Chaser 'X' Series Combos",category:"Combos",brand:"Okuma",species:["Bass","Panfish","Trout"],techniques:["Spinning"]},
+  {name:"Acuador Spinning Combos",category:"Combos",brand:"Okuma",species:["Bass","Trout","Panfish"],techniques:["Spinning"]},
+  {name:"Boundary Combo",category:"Combos",brand:"Okuma",species:["Bass","Pike","Walleye"],techniques:["Spinning"]},
+  {name:"Fuel Spin Combos",category:"Combos",brand:"Okuma",species:["Bass","Walleye","Trout"],techniques:["Spinning"]},
+  {name:"Avenger Spinning Combos",category:"Combos",brand:"Okuma",species:["Bass","Walleye","Trout","Catfish","Carp"],techniques:["Spinning","Live Bait"]},
+  {name:"Aveon Combos",category:"Combos",brand:"Okuma",species:["Bass","Trout","Panfish"],techniques:["Spinning","Baitcasting"]},
+  {name:"Halogen Combos",category:"Combos",brand:"Okuma",species:["Bass","Walleye"],techniques:["Spinning","Baitcasting"]},
+  {name:"Cat Tamer Spinning Combos",category:"Combos",brand:"Okuma",species:["Catfish"],techniques:["Spinning","Bottom Fishing"]},
+  {name:"Cat Slayer Spinning and Baitfeeder Combos",category:"Combos",brand:"Okuma",species:["Catfish"],techniques:["Spinning","Live Bait","Bottom Fishing"]},
+  {name:"Custom Blue Baitfeeder Combos",category:"Combos",brand:"Okuma",species:["Catfish","Carp","Striped Bass"],techniques:["Live Bait","Surf Casting"]},
+  {name:"Tundra Combos",category:"Combos",brand:"Okuma",species:["Catfish","Striped Bass","Surf Species"],techniques:["Spinning","Surf Casting"]},
+  {name:"Tundra Pro Spinning Combos",category:"Combos",brand:"Okuma",species:["Catfish","Striped Bass","Surf Species"],techniques:["Spinning","Surf Casting"]},
+  {name:"Dead Eye Classic Combo 2025",category:"Combos",brand:"Okuma",species:["Walleye","Salmon","Lake Trout","Steelhead"],techniques:["Trolling","Jigging","Spinning"]},
+  {name:"Convector Combos",category:"Combos",brand:"Okuma",species:["Kokanee","Walleye","Lake Trout","Steelhead"],techniques:["Trolling"]},
+  {name:"Great Lakes Trolling Combo",category:"Combos",brand:"Okuma",species:["Salmon","Steelhead","Lake Trout","Walleye"],techniques:["Trolling"]},
+  {name:"Safina Pro Saltwater Combos",category:"Combos",brand:"Okuma",species:["Redfish","Snook","Speckled Trout","Striped Bass","Bluefish"],techniques:["Spinning"]},
+  {name:"Veros Inshore Combos",category:"Combos",brand:"Okuma",species:["Redfish","Snook","Speckled Trout","Flounder"],techniques:["Spinning"]},
+  {name:"Tavares Inshore Combos",category:"Combos",brand:"Okuma",species:["Redfish","Snook","Speckled Trout","Tarpon"],techniques:["Spinning","Baitcasting"]},
+  {name:"Voyager Travel Combo",category:"Combos",brand:"Okuma",species:["Multi-species"],techniques:["Spinning"]},
+  {name:"BBZ Hard Swimbait Freshwater",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Swimbaiting"]},
+  {name:"BBZ Hard Swimbait Saltwater",category:"Lures",brand:"FishLab",species:["Striped Bass","Snook","Redfish","Bluefish"],techniques:["Swimbaiting"]},
+  {name:"BBZ Bio-Shad Crankbait",category:"Lures",brand:"FishLab",species:["Bass","Walleye"],techniques:["Crankbait"]},
+  {name:"BBZ Bio-Shad Gizzard",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike","Striped Bass"],techniques:["Swimbaiting"]},
+  {name:"BBZ Bio-Rat",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Topwater","Swimbaiting"]},
+  {name:"BBZ Wake Rat",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Topwater"]},
+  {name:"Bio-Gill Swimbait Pro",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Swimbaiting"]},
+  {name:"Bio-Gill Glide Bait Pro",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Swimbaiting"]},
+  {name:"Bio-Gill Wakebait Pro",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Topwater"]},
+  {name:"Bio-Gill Wake Bait Original",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Topwater"]},
+  {name:"Bio-Shad Wake Bait",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Topwater"]},
+  {name:"Hydra Glide Bait",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Swimbaiting"]},
+  {name:"Pro Hydra Glide Bait",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Swimbaiting"]},
+  {name:"Rattle Toad Pro",category:"Lures",brand:"FishLab",species:["Bass"],techniques:["Topwater","Frog Fishing"]},
+  {name:"Popping Rattle Toad",category:"Lures",brand:"FishLab",species:["Bass"],techniques:["Topwater","Frog Fishing"]},
+  {name:"Nature Series Topwater Frog",category:"Lures",brand:"FishLab",species:["Bass"],techniques:["Topwater","Frog Fishing"]},
+  {name:"Bio-Blade Buzzbait",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Topwater"]},
+  {name:"Bio-Blade Colorado Spinnerbait",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Spinning","Power Fishing"]},
+  {name:"Bio-Blade Willow Spinnerbait",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Spinning","Power Fishing"]},
+  {name:"Bio-Shad Tailspin Willow",category:"Lures",brand:"FishLab",species:["Bass","Walleye","Striped Bass","White Bass"],techniques:["Jigging","Casting"]},
+  {name:"Bio-Shad Indiana Tailspin",category:"Lures",brand:"FishLab",species:["Bass","Walleye","Trout","Panfish"],techniques:["Jigging","Finesse"]},
+  {name:"Bio-Shad Flutter Spoon",category:"Lures",brand:"FishLab",species:["Bass","Walleye","Striped Bass","White Bass"],techniques:["Jigging","Casting"]},
+  {name:"Guppy Blade Bait",category:"Lures",brand:"FishLab",species:["Bass","Walleye","Panfish"],techniques:["Jigging","Casting"]},
+  {name:"Bio-Spoon Weedless",category:"Lures",brand:"FishLab",species:["Bass","Redfish","Snook","Speckled Trout"],techniques:["Casting"]},
+  {name:"Bio-Minnow Wobbler",category:"Lures",brand:"FishLab",species:["Walleye","Bass","Trout"],techniques:["Trolling","Casting"]},
+  {name:"Bio-Minnow Vertical Jig",category:"Lures",brand:"FishLab",species:["Walleye","Bass","Panfish"],techniques:["Jigging","Casting"]},
+  {name:"Carnada Slow Pitch Jig Rigged",category:"Lures",brand:"FishLab",species:["Tuna","Yellowtail","Snapper","Grouper"],techniques:["Slow Pitch Jigging"]},
+  {name:"Carnada Slow Pitch Jig Unrigged",category:"Lures",brand:"FishLab",species:["Tuna","Yellowtail","Snapper"],techniques:["Slow Pitch Jigging"]},
+  {name:"Carnada Flutter Jig",category:"Lures",brand:"FishLab",species:["Tuna","Yellowtail","Snapper"],techniques:["Jigging","Casting"]},
+  {name:"Carnada Leaf Jig",category:"Lures",brand:"FishLab",species:["Tuna","Yellowtail","Snapper","Grouper"],techniques:["Slow Pitch Jigging","Jigging"]},
+  {name:"Finesse Casting Jig",category:"Lures",brand:"FishLab",species:["Striped Bass","Bluefish","Bass"],techniques:["Jigging","Casting","Finesse"]},
+  {name:"Mack Attack Soft Swimbait",category:"Lures",brand:"FishLab",species:["Striped Bass","Bluefish","Redfish","Bass"],techniques:["Swimbaiting","Casting"]},
+  {name:"Mad Eel Soft Swimbaits",category:"Lures",brand:"FishLab",species:["Striped Bass","Bluefish","Redfish","Snook","Bass"],techniques:["Swimbaiting","Casting"]},
+  {name:"Nature Series Soft Swimbaits",category:"Lures",brand:"FishLab",species:["Bass","Musky","Pike"],techniques:["Swimbaiting"]},
+  {name:"Nature Series Darting Swimmer",category:"Lures",brand:"FishLab",species:["Bass","Striped Bass"],techniques:["Topwater","Swimbaiting"]},
+  {name:"Nature Series Flutter Nymph",category:"Lures",brand:"FishLab",species:["Bass","Panfish"],techniques:["Finesse","Drop Shot"]},
+  {name:"Nature Series Kickin Craw",category:"Lures",brand:"FishLab",species:["Bass"],techniques:["Flipping/Pitching","Texas Rig"]},
+  {name:"Nature Series Flippin' Frog",category:"Lures",brand:"FishLab",species:["Bass"],techniques:["Flipping/Pitching","Texas Rig"]},
+  {name:"Nature Series Cover Bird",category:"Lures",brand:"FishLab",species:["Bass"],techniques:["Flipping/Pitching"]},
+  {name:"Nature Series Neko Flex Shad",category:"Lures",brand:"FishLab",species:["Bass"],techniques:["Finesse","Drop Shot"]},
+  {name:"Slam-A-Mander",category:"Lures",brand:"FishLab",species:["Bass","Walleye"],techniques:["Texas Rig","Flipping/Pitching"]}
+];
+
+const allSpecies=[...new Set(data.flatMap(p=>p.species))].sort();
+const allTechs=[...new Set(data.flatMap(p=>p.techniques))].sort();
+const specSel=document.getElementById('fSpec');
+const techSel=document.getElementById('fTech');
+allSpecies.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;specSel.appendChild(o);});
+allTechs.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;techSel.appendChild(o);});
+
+let sortCol='name',sortDir=1;
+
+function sort(col){
+  if(sortCol===col)sortDir*=-1;else{sortCol=col;sortDir=1;}
+  document.querySelectorAll('th[id]').forEach(th=>{th.classList.remove('active');th.querySelector('.sa').textContent='↕';});
+  const h=document.getElementById('h-'+col);
+  if(h){h.classList.add('active');h.querySelector('.sa').textContent=sortDir===1?'↑':'↓';}
+  render();
+}
+
+function getFiltered(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const cat=document.getElementById('fCat').value;
+  const brand=document.getElementById('fBrand').value;
+  const spec=document.getElementById('fSpec').value;
+  const tech=document.getElementById('fTech').value;
+  return data.filter(p=>{
+    if(q&&!p.name.toLowerCase().includes(q)&&!p.species.join(' ').toLowerCase().includes(q)&&!p.techniques.join(' ').toLowerCase().includes(q))return false;
+    if(cat&&p.category!==cat)return false;
+    if(brand&&p.brand!==brand)return false;
+    if(spec&&!p.species.includes(spec))return false;
+    if(tech&&!p.techniques.includes(tech))return false;
+    return true;
+  }).sort((a,b)=>{const av=a[sortCol]||'',bv=b[sortCol]||'';return av<bv?-sortDir:av>bv?sortDir:0;});
+}
+
+const catClass={Rods:'b-rods',Reels:'b-reels',Combos:'b-combos',Lures:'b-lures'};
+function badge(text,cls){return`<span class="badge ${cls}">${text}</span>`;}
+function tags(arr,cls){return arr.map(s=>badge(s,cls)).join('');}
+
+function render(){
+  const filtered=getFiltered();
+  const tbody=document.getElementById('tbody');
+  const noR=document.getElementById('no-results');
+  document.getElementById('rcount').textContent=`Showing ${filtered.length} of ${data.length} products`;
+  if(!filtered.length){tbody.innerHTML='';noR.style.display='block';}
+  else{
+    noR.style.display='none';
+    tbody.innerHTML=filtered.map(p=>`<tr>
+      <td class="pname">${p.name}</td>
+      <td>${badge(p.category,catClass[p.category]||'')}</td>
+      <td>${badge(p.brand,p.brand==='Okuma'?'b-okuma':'b-fishlab')}</td>
+      <td style="min-width:160px">${tags(p.species,'b-spec')}</td>
+      <td style="min-width:160px">${tags(p.techniques,'b-tech')}</td>
+    </tr>`).join('');
+  }
+  const cats={Rods:0,Reels:0,Combos:0,Lures:0};
+  filtered.forEach(p=>{if(cats[p.category]!==undefined)cats[p.category]++;});
+  document.getElementById('metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Total</div><div class="metric-val">${filtered.length}</div></div>
+    <div class="metric"><div class="metric-label">Rods</div><div class="metric-val" style="color:#185FA5">${cats.Rods}</div></div>
+    <div class="metric"><div class="metric-label">Reels</div><div class="metric-val" style="color:#0F6E56">${cats.Reels}</div></div>
+    <div class="metric"><div class="metric-label">Combos</div><div class="metric-val" style="color:#854F0B">${cats.Combos}</div></div>
+    <div class="metric"><div class="metric-label">Lures</div><div class="metric-val" style="color:#993C1D">${cats.Lures}</div></div>`;
+}
+
+function clearFilters(){
+  ['search','fCat','fBrand','fSpec','fTech'].forEach(id=>{document.getElementById(id).value='';});
+  render();
+}
+
+render();
+document.getElementById('h-name').classList.add('active');
+document.getElementById('h-name').querySelector('.sa').textContent='↑';
+</script>
+</body>
+</html>
